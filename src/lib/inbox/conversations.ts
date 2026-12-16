@@ -1,0 +1,107 @@
+import type { Conversation, Contact, Tag } from "@/types";
+
+/**
+ * Conversation select that embeds the contact plus its tags, so the Inbox
+ * can filter conversations by contact tag without a second round-trip.
+ * `contact_tags(tags(*))` returns the join rows; {@link normalizeConversation}
+ * flattens them onto `contact.tags`.
+ */
+export const CONVERSATION_SELECT =
+  "*, contact:contacts(*, contact_tags(tags(*)))";
+
+/**
+ * Slim select for the Inbox list: only the contact columns the list, thread
+ * header and contact sidebar read, and only the tag fields the filter picker
+ * needs. The wide `CONVERSATION_SELECT` stays for the public API.
+ */
+export const INBOX_LIST_SELECT =
+  "*, contact:contacts(id, user_id, account_id, phone, phone_normalized, wa_user_id, wa_username, name, email, company, avatar_url, created_at, updated_at, contact_tags(tags(id, name, color)))";
+
+export const INBOX_PAGE_SIZE = 50;
+
+/** Minimum gap between automatic (focus/visibility) list refetches. */
+export const INBOX_RESYNC_MIN_INTERVAL_MS = 15_000;
+
+function sortKey(c: Conversation): string {
+  // Postgres DESC puts NULLs first; mirror that so merges match the query.
+  return c.last_message_at ?? "9999";
+}
+
+/**
+ * Merge a freshly fetched page into the conversations already in memory.
+ * Fetched rows win (fresher), rows only present locally (older pages that
+ * were loaded, or realtime-prepended rows) are kept. Result is ordered like
+ * the query: last_message_at DESC.
+ */
+export function mergeConversationPage(
+  existing: Conversation[],
+  fetched: Conversation[],
+): Conversation[] {
+  const byId = new Map<string, Conversation>();
+  for (const c of existing) byId.set(c.id, c);
+  for (const c of fetched) byId.set(c.id, c);
+  return Array.from(byId.values()).sort((a, b) =>
+    sortKey(a) < sortKey(b) ? 1 : sortKey(a) > sortKey(b) ? -1 : 0,
+  );
+}
+
+/** Raw shape returned by {@link CONVERSATION_SELECT} before flattening. */
+type RawContact = Contact & { contact_tags?: { tags: Tag | null }[] };
+type RawConversation = Omit<Conversation, "contact"> & {
+  contact?: RawContact | null;
+};
+
+/**
+ * Flatten the embedded `contact_tags(tags(*))` join into `contact.tags`.
+ * Safe to call on rows fetched with {@link CONVERSATION_SELECT}; a row with
+ * no contact (e.g. a freshly-inserted conversation) passes through untouched.
+ */
+export function normalizeConversation(raw: RawConversation): Conversation {
+  const rawContact = raw.contact;
+  if (!rawContact) return raw as Conversation;
+
+  const { contact_tags, ...contact } = rawContact;
+  return {
+    ...raw,
+    contact: {
+      ...contact,
+      tags: (contact_tags ?? [])
+        .map((ct) => ct.tags)
+        .filter((t): t is Tag => t != null),
+    },
+  };
+}
+
+export function normalizeConversations(
+  rows: RawConversation[],
+): Conversation[] {
+  return rows.map(normalizeConversation);
+}
+
+export interface ContactFilters {
+  /** Tag ids; a conversation matches if its contact has ANY of them (OR). */
+  tagIds: string[];
+  /** Exact company match, or null for no company filter. */
+  company: string | null;
+}
+
+/**
+ * Whether a conversation passes the contact-based Inbox filters (issue #272).
+ * Empty `tagIds` and null `company` are no-ops, so the default (no filters)
+ * always matches. Tags use OR logic, consistent with Broadcast audiences.
+ */
+export function matchesContactFilters(
+  conversation: Conversation,
+  { tagIds, company }: ContactFilters,
+): boolean {
+  if (tagIds.length > 0) {
+    const contactTagIds = conversation.contact?.tags ?? [];
+    if (!contactTagIds.some((t) => tagIds.includes(t.id))) return false;
+  }
+
+  if (company !== null && conversation.contact?.company?.trim() !== company) {
+    return false;
+  }
+
+  return true;
+}

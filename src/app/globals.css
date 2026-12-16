@@ -1,0 +1,578 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+/* BoardUI design language: primitives, semantic tokens (light + dark) and
+ * the composite type utilities. Source of truth for every colour, radius
+ * and font in the app. */
+@import '../styles/boardui.css';
+/* Ambient motion for the agents page's live-status dot. */
+@import '../styles/agent-status.css';
+/* Tilted card: the member-profile card and the agent roster cards. */
+@import '../styles/tilted-card.css';
+/* Holographic profile card (Settings -> Your profile). */
+@import '../styles/profile-card.css';
+
+@custom-variant dark (&:is([data-mode="dark"] *));
+
+/* ============================================================
+ * wacrm token layer
+ *
+ * The app's components were written against shadcn-style token names
+ * (background, foreground, card, border, primary, muted, accent,
+ * destructive, ring, sidebar-*, status-*, chart-*). Those names are kept
+ * as the public vocabulary, and are now ALIASES of the BoardUI semantic
+ * tokens declared in src/styles/boardui.css. Light and dark both flip
+ * there (html[data-mode="dark"]), so nothing below needs a dark block
+ * except where BoardUI has no equivalent.
+ *
+ * Naming safety: never declare theme variables whose suffix is a
+ * Tailwind size/scale word (--spacing-sm, --radius-lg ...) - they
+ * silently rewrite max-w-sm / rounded-lg across the app. Radii, spacing,
+ * font sizes and shadows are therefore left to Tailwind defaults plus
+ * BoardUI's own additions (--radius-2lg, --radius-2-5xl, --shadow-*).
+ * ============================================================ */
+
+/* Shared motion curves. --ease-ui is a strong ease-out for anything that
+ * enters, exits or answers a press; --ease-drawer is the iOS-style curve for
+ * sheets that travel across the screen. */
+:root {
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Settings: the content column cross-fades when the section changes.
+ * Opacity only, 120ms, never a slide. The wrapper is keyed by section,
+ * so it plays once per switch and never on a re-render. */
+@keyframes settings-panel-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.settings-panel-enter {
+  animation: settings-panel-in 120ms var(--ease-ui);
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-panel-enter {
+    animation: none;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-source), ui-monospace, SFMono-Regular, monospace;
+  /* Kept so existing `font-heading` call sites resolve; BoardUI uses one
+   * family (Inter) for the whole ramp. */
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-link: var(--link);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-2: var(--primary-soft-2);
+  --color-status-good: var(--status-good);
+  --color-status-warning: var(--status-warning);
+  --color-status-serious: var(--status-serious);
+  --color-status-critical: var(--status-critical);
+}
+
+/* Alias map. Declared once; every right-hand side is a BoardUI semantic
+ * token that already carries its own dark value. chart-1..5 alias
+ * BoardUI's categorical --color-bchart-1..5. */
+:root,
+html[data-mode='light'],
+html[data-mode='dark'] {
+  --background: var(--color-background-full);
+  --foreground: var(--color-text-primary);
+  --card: var(--color-background-primary-default);
+  --card-2: var(--color-background-secondary-default);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-background-primary-default);
+  --popover-foreground: var(--color-text-primary);
+  --secondary: var(--color-background-secondary-default);
+  --secondary-foreground: var(--color-text-primary);
+  --muted: var(--color-background-secondary-default);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-background-secondary-default);
+  --accent-foreground: var(--color-text-primary);
+  --destructive: var(--color-text-error-primary);
+  --border: var(--color-border-button-default);
+  --input: var(--color-border-button-default);
+  --ring: var(--color-border-focus-ring);
+  --link: var(--color-accent-600);
+
+  --primary: var(--color-accent-600);
+  --primary-foreground: var(--color-white);
+  --primary-hover: var(--color-accent-700);
+  --primary-soft: var(--color-accent-50);
+  --primary-soft-2: var(--color-accent-100);
+
+  --chart-1: var(--color-bchart-1);
+  --chart-2: var(--color-bchart-2);
+  --chart-3: var(--color-bchart-3);
+  --chart-4: var(--color-bchart-4);
+  --chart-5: var(--color-bchart-5);
+
+  --sidebar: var(--color-background-secondary-default);
+  --sidebar-foreground: var(--color-text-primary);
+  --sidebar-accent: var(--color-background-secondary-hover);
+  --sidebar-accent-foreground: var(--color-text-primary);
+  --sidebar-border: var(--color-border-button-default);
+  --sidebar-primary: var(--color-accent-500);
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-ring: var(--color-border-focus-ring);
+
+  --status-good: var(--color-green-600);
+  --status-warning: var(--color-amber-600);
+  --status-serious: var(--color-orange-600);
+  --status-critical: var(--color-red-600);
+}
+
+html[data-mode='dark'] {
+  --primary: var(--color-accent-500);
+  --primary-hover: var(--color-accent-400);
+  --link: var(--color-accent-400);
+  --primary-soft: color-mix(in srgb, var(--color-accent-500) 16%, transparent);
+  --primary-soft-2: color-mix(
+    in srgb,
+    var(--color-accent-500) 28%,
+    transparent
+  );
+  --status-good: var(--color-green-400);
+  --status-warning: var(--color-amber-400);
+  --status-serious: var(--color-orange-400);
+  --status-critical: var(--color-red-400);
+
+  /* Contrast pass: BoardUI's dark secondary/tertiary text (neutral-500 /
+   * neutral-600) measures ~4:1 / ~2.8:1 on the dark canvas, too faint for
+   * table headers, sidebar captions and muted labels. Lift both one step
+   * (>= 6:1 and >= 4.5:1).
+   */
+  --color-text-secondary: var(--color-neutral-400);
+  --color-text-tertiary: var(--color-neutral-500);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  .recharts-cartesian-axis-tick-value {
+    fill: var(--muted-foreground);
+  }
+  html {
+    @apply font-sans;
+    /* Mobile feel: no grey tap flash (every pressable has its own :active
+     * state), no iOS landscape text inflation, no pull-to-refresh or
+     * rubber-band hijacking the app's own scroll containers. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  /* Taps fire immediately (no double-tap-zoom wait). Control labels are not
+   * selectable on long-press; content text stays selectable. */
+  button,
+  a,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  summary {
+    touch-action: manipulation;
+  }
+  button,
+  [role='button'],
+  [role='tab'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* iOS Safari zooms the page when an input under 16px takes focus. Fix the
+   * cause (touch devices only) instead of disabling zoom. */
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']),
+    textarea,
+    select {
+      font-size: max(16px, 1em);
+    }
+  }
+  /* Links keep the BoardUI accent; components with their own text colour
+   * override via utility classes. */
+  a {
+    color: var(--link);
+  }
+}
+
+/* Reduced motion: entrance/exit keyframes and travel on overlays are cut to
+ * an instant swap (state still changes, nothing moves); scale-on-press is
+ * dropped. Spinners and the skeleton's opacity breathing are left alone
+ * because they carry "something is loading". */
+@media (prefers-reduced-motion: reduce) {
+  [data-open],
+  [data-closed],
+  [data-starting-style],
+  [data-ending-style] {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  [data-slot='button']:active {
+    transform: none !important;
+  }
+}
+
+/* A row or bubble that arrives live (new conversation, inbound message).
+ * A plain transition from @starting-style, not a keyframe, so a second
+ * arrival or a re-render retargets from wherever it is instead of
+ * restarting. Opacity and a few px of transform only. Rows that are merely
+ * remounted (filter change, pagination) are not flagged, so they do not
+ * animate. */
+.enter-fresh {
+  transition:
+    opacity 200ms var(--ease-ui),
+    transform 200ms var(--ease-ui);
+}
+@starting-style {
+  .enter-fresh {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .enter-fresh {
+      transform: none;
+    }
+  }
+}
+
+/* Content replacing a skeleton: opacity only, no travel, so nothing moves
+ * and the page height (already reserved by the skeleton) does not change. */
+.fade-in {
+  transition: opacity 200ms var(--ease-ui);
+}
+@starting-style {
+  .fade-in {
+    opacity: 0;
+  }
+}
+
+/* A shared palette for the workspace: forest, amber, sand and parchment. */
+:root {
+  --color-accent-50: #faf2e6;
+  --color-accent-100: #f2dfc4;
+  --color-accent-200: #e4c495;
+  --color-accent-300: #d8aa6c;
+  --color-accent-400: #c88535;
+  --color-accent-500: #be6c11;
+  --color-accent-600: #a95c0b;
+  --color-accent-700: #874808;
+  --color-accent-800: #683b11;
+  --color-accent-900: #4e3015;
+  --color-accent-950: #32210f;
+}
+html:not([data-mode='dark']) {
+  --color-background-full: #f8f6f0;
+  --color-background-primary-default: #fffefa;
+  --color-background-secondary-default: #f0e9dc;
+  --color-background-secondary-hover: #e9decc;
+  --color-background-tertiary-default: #e8ddcb;
+  --color-text-primary: #1f3123;
+  --color-text-secondary: #627064;
+  --color-text-tertiary: #899287;
+  --color-foreground-icon-primary: #1f3123;
+  --color-foreground-icon-secondary: #6a786c;
+  --color-border-button-default: #ded8cb;
+  --color-border-button-white: #e5ddce;
+  --color-border-focus-ring: #be6c11;
+  --color-bchart-1: #1f3123;
+  --color-bchart-2: #be6c11;
+  --color-bchart-3: #cfac7f;
+  --color-bchart-4: #758b70;
+  --color-bchart-5: #d6c4a4;
+}
+html[data-mode='dark'] {
+  --color-background-full: #152019;
+  --color-background-primary-default: #203127;
+  --color-background-secondary-default: #19271e;
+  --color-background-secondary-hover: #293b2f;
+  --color-background-tertiary-default: #304337;
+  --color-text-primary: #f0dfc1;
+  --color-text-secondary: #bbc4b6;
+  --color-text-tertiary: #9ba99a;
+  --color-foreground-icon-secondary: #b3c0b2;
+  --color-border-button-default: #405044;
+  --color-border-focus-ring: #cfac7f;
+}
+.login-layout {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(420px, 0.95fr);
+  background: #f8f6f0;
+  color: #1f3123;
+  padding: 14px;
+  gap: 14px;
+}
+.login-story {
+  position: relative;
+  overflow: hidden;
+  min-height: calc(100dvh - 28px);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(28px, 4vw, 60px);
+  border-radius: 22px;
+  background: #1f3123;
+  color: #f0dfc1;
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.login-brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: #be6c11;
+  color: #fff;
+}
+.login-brand-divider {
+  height: 20px;
+  width: 1px;
+  margin: 0 5px;
+  background: #667768;
+}
+.login-brand-caption {
+  color: #c6d0c1;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.login-story-content {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 580px);
+  margin: auto 0;
+  padding: 48px 0;
+}
+.login-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 190px;
+  height: 190px;
+  margin-bottom: 45px;
+  border: 1px solid #667868;
+  border-radius: 50%;
+}
+.login-orbit::before,
+.login-orbit::after {
+  content: '';
+  position: absolute;
+  border: 1px solid #536756;
+  border-radius: 50%;
+  inset: 18px;
+}
+.login-orbit::after {
+  inset: 37px;
+  border-color: #9b825e;
+}
+.login-orbit-core {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 26px;
+  background: #be6c11;
+  color: #fff5e3;
+  box-shadow: 0 0 0 8px #1f3123;
+}
+.login-orbit-node {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #788a78;
+  border-radius: 13px;
+  background: #304635;
+  color: #f0dfc1;
+}
+.login-orbit-node-one {
+  top: 9px;
+  right: 10px;
+}
+.login-orbit-node-two {
+  bottom: 7px;
+  left: 20px;
+}
+.login-orbit-node-three {
+  right: -13px;
+  bottom: 42px;
+  background: #cfac7f;
+  color: #1f3123;
+  border-color: #cfac7f;
+}
+.login-kicker {
+  color: #cfac7f;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.login-story h1 {
+  max-width: 570px;
+  font-size: clamp(42px, 5vw, 70px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  font-weight: 600;
+}
+.login-story-description {
+  max-width: 400px;
+  margin-top: 22px;
+  color: #c3cfbf;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.login-story-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid #536756;
+  color: #b7c5b5;
+  font-size: 12px;
+}
+.login-form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px;
+}
+.login-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.login-card input {
+  min-height: 48px;
+  background: #fffefa;
+}
+.login-card button[type='submit'] {
+  min-height: 48px;
+}
+@media (max-width: 800px) {
+  .login-layout {
+    display: block;
+    padding: 0;
+  }
+  .login-story {
+    min-height: auto;
+    border-radius: 0 0 22px 22px;
+    padding: 24px;
+  }
+  .login-story-content {
+    padding: 42px 0 32px;
+  }
+  .login-orbit {
+    width: 110px;
+    height: 110px;
+    margin-bottom: 26px;
+  }
+  .login-orbit::before {
+    inset: 12px;
+  }
+  .login-orbit::after {
+    inset: 25px;
+  }
+  .login-orbit-core {
+    width: 50px;
+    height: 50px;
+    border-radius: 17px;
+  }
+  .login-orbit-core svg {
+    width: 25px;
+  }
+  .login-orbit-node {
+    width: 29px;
+    height: 29px;
+    border-radius: 10px;
+  }
+  .login-orbit-node svg {
+    width: 15px;
+  }
+  .login-story h1 {
+    font-size: 40px;
+  }
+  .login-story-description {
+    font-size: 14px;
+  }
+  .login-story-footer {
+    display: none;
+  }
+  .login-form-side {
+    padding: 34px 16px 50px;
+  }
+}
+
+/* The navigation rail anchors every screen without changing its controls. */
+.workspace-rail {
+  background: #1f3123;
+  border-color: #1f3123;
+  box-shadow: none;
+}
+.workspace-rail .text-foreground-icon-secondary {
+  color: #b7c7b6;
+}
+.workspace-rail a:hover,
+.workspace-rail button:hover {
+  background-color: #334b38;
+}
+.workspace-rail a[aria-current='page'] {
+  color: #fff;
+}
+.workspace-header h1 {
+  letter-spacing: -0.035em;
+}
+.workspace-shell main {
+  scrollbar-color: #cfac7f transparent;
+}

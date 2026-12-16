@@ -1,0 +1,76 @@
+# SaleSkip .gitignore
+# Anything secret, generated or machine-specific stays out of git.
+
+# --- dependencies ---
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# --- build output ---
+/.next/
+/out/
+/build
+/dist
+next-env.d.ts
+*.tsbuildinfo
+
+# --- tests and coverage ---
+/coverage
+/.vitest
+/test-results
+/playwright-report
+
+# --- environment and secrets ---
+# Every .env file is ignored. Only the template is committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+# Local login saved by the dev password reset
+.env.dev-login
+
+# --- AI tooling (local settings, worktrees, scratch) ---
+/.claude/
+/.mcp.json
+/.codex/
+/.agents/
+
+# --- Supabase local state ---
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/seed.local.sql
+
+# --- logs and temp files ---
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+/tmp
+*.tmp
+*.bak
+*.orig
+
+# --- tunnels (local webhook testing) ---
+.cloudflared/
+cloudflared*.log
+
+# --- OS and editors ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# --- deployment ---
+.vercel
