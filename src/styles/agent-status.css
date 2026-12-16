@@ -1,0 +1,25 @@
+/* Slow presence pulse for a live-status dot. This is the only ambient
+ * motion in the app — it exists to say "this is running right now", so it
+ * is deliberately slow and never scales the dot itself. Removed entirely
+ * under prefers-reduced-motion. */
+@keyframes status-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.status-pulse {
+  animation: status-pulse 2.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pulse {
+    animation: none;
+  }
+}
